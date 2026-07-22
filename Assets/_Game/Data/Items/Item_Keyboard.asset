@@ -14,19 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::KnowledgeHardware.HardwareItem
   displayName: Keyboard Mekanik
   thumbnail: {fileID: 0}
-  description: Papan ketik dengan switch mekanik per tombol. Setiap penekanan menutup
-    sirkuit dan mengirim scancode ke komputer melalui controller keyboard.
+  description: Papan ketik dengan switch mekanik per tombol. Tiap penekanan menutup
+    sirkuit dan mengirim scancode ke komputer.
   specs:
   - label: Switch
-    value: Mechanical
+    value: Mechanical low-profile
     unit: 
   - label: Layout
-    value: TKL
-    unit: 
-  - label: Tombol
-    value: 87
+    value: Full-size
     unit: 
   - label: Koneksi
-    value: USB-C
+    value: USB
     unit: 
-  modelPrefab: {fileID: 1026035844586011833, guid: b2f0b38ac758c4c38a91c12968fe6ca0, type: 3}
+  modelPrefab: {fileID: 919132149155446097, guid: 0e7c3ff20f9234dec8c73b66235496e2, type: 3}

@@ -45,5 +45,25 @@ namespace KnowledgeHardware
             if (hotspot != null) hotspot.SetActive(tab == Tab.Hotspot);
             // Orbit stays enabled across tabs (harmless); "Rotate" is just the focus tab.
         }
+
+        /// <summary>
+        /// Show/hide the Exploded + Hotspot tab buttons based on whether the current model has
+        /// HardwarePart children. If they're hidden while active, fall back to Info.
+        /// </summary>
+        public void SetPartFeatures(bool available)
+        {
+            if (tabButtons != null)
+            {
+                int exploded = (int)Tab.Exploded;
+                int hotspotTab = (int)Tab.Hotspot;
+                if (tabButtons.Length > exploded && tabButtons[exploded] != null)
+                    tabButtons[exploded].gameObject.SetActive(available);
+                if (tabButtons.Length > hotspotTab && tabButtons[hotspotTab] != null)
+                    tabButtons[hotspotTab].gameObject.SetActive(available);
+            }
+
+            if (!available && (current == Tab.Exploded || current == Tab.Hotspot))
+                SetTab(Tab.Info);
+        }
     }
 }

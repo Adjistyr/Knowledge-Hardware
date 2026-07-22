@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0775f6120c60340b589fb5f9a676aa8f, type: 3}
+  m_Name: Item_Vga
+  m_EditorClassIdentifier: Game::KnowledgeHardware.HardwareItem
+  displayName: VGA / Kartu Grafis
+  thumbnail: {fileID: 0}
+  description: Prosesor khusus untuk mengolah dan menampilkan grafik. Menangani rendering
+    game, video, dan komputasi paralel.
+  specs:
+  - label: GPU
+    value: GA102
+    unit: 
+  - label: VRAM
+    value: 10
+    unit: GB GDDR6X
+  - label: CUDA Cores
+    value: 8704
+    unit: 
+  - label: TDP
+    value: 320
+    unit: W
+  - label: Interface
+    value: PCIe 4.0
+    unit: 
+  modelPrefab: {fileID: 919132149155446097, guid: 724141ba133c74e97829bb9d441bd896, type: 3}

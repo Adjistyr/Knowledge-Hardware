@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04b74a69cfd30489b8c00bf39a3314d0, type: 3}
-  m_Name: Cat_Peripherals
+  m_Name: Cat_Peripheral
   m_EditorClassIdentifier: Game::KnowledgeHardware.HardwareCategory
-  categoryName: Peripheral Komputer
+  categoryName: Peripheral
   items:
-  - {fileID: 11400000, guid: d7325087ed4a046f292413ca041e9712, type: 2}
   - {fileID: 11400000, guid: b01f017b3fda24e2cbaa08ec7e6cac8a, type: 2}
-  - {fileID: 11400000, guid: 6d2ba9b19b4204d788b697340fa3217a, type: 2}
+  - {fileID: 11400000, guid: e1809bb3404b24524a5c5f455dc9c688, type: 2}
+  - {fileID: 11400000, guid: fc328e952bdd247f9ac489dd829ccc36, type: 2}

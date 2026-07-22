@@ -32,13 +32,17 @@ namespace KnowledgeHardware
                 resetViewButton.onClick.AddListener(orbitCamera.ResetView);
         }
 
-        public void Show(HardwareItem item)
+        public void Show(HardwareItem item, bool hasParts)
         {
             if (titleText != null) titleText.text = item.displayName;
             if (descriptionText != null) descriptionText.text = item.description;
             BuildSpecs(item);
             if (explodeSlider != null) explodeSlider.SetValueWithoutNotify(0f);
-            if (tabController != null) tabController.SetTab(Tab.Info);
+            if (tabController != null)
+            {
+                tabController.SetPartFeatures(hasParts); // hide Exploded/Hotspot for part-less models
+                tabController.SetTab(Tab.Info);
+            }
         }
 
         void BuildSpecs(HardwareItem item)
