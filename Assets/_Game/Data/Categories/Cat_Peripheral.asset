@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b74a69cfd30489b8c00bf39a3314d0, type: 3}
+  m_Name: Cat_Peripheral
+  m_EditorClassIdentifier: Game::KnowledgeHardware.HardwareCategory
+  categoryName: Peripheral
+  items:
+  - {fileID: 11400000, guid: b01f017b3fda24e2cbaa08ec7e6cac8a, type: 2}
+  - {fileID: 11400000, guid: e1809bb3404b24524a5c5f455dc9c688, type: 2}
+  - {fileID: 11400000, guid: fc328e952bdd247f9ac489dd829ccc36, type: 2}
