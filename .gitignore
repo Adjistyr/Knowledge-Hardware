@@ -105,3 +105,9 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# 3D model assets — managed externally (Google Drive), not tracked in git.
+# NOTE: back up and restore the WHOLE Models folder incl. .meta files, or Unity
+# regenerates GUIDs and the scene loses its model references.
+/[Aa]ssets/_Game/Models/
+/[Aa]ssets/_Game/Models.meta
