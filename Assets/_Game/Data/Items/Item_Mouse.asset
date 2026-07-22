@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0775f6120c60340b589fb5f9a676aa8f, type: 3}
+  m_Name: Item_Mouse
+  m_EditorClassIdentifier: Game::KnowledgeHardware.HardwareItem
+  displayName: Mouse Gaming
+  thumbnail: {fileID: 0}
+  description: Perangkat penunjuk (pointing device) yang mengubah gerakan tangan
+    menjadi gerakan kursor. Sensor optik membaca permukaan, tombol mengirim klik,
+    scroll wheel menggulir konten.
+  specs:
+  - label: Sensor
+    value: Optical
+    unit: 
+  - label: DPI
+    value: 16000
+    unit: dpi
+  - label: Tombol
+    value: 6
+    unit: 
+  - label: Koneksi
+    value: USB 2.0
+    unit: 
+  - label: Polling Rate
+    value: 1000
+    unit: Hz
+  modelPrefab: {fileID: 5962810010706226623, guid: 823a053bb897244d3898a9c91a16d726, type: 3}

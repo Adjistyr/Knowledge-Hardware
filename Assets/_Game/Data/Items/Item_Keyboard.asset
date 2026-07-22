@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0775f6120c60340b589fb5f9a676aa8f, type: 3}
+  m_Name: Item_Keyboard
+  m_EditorClassIdentifier: Game::KnowledgeHardware.HardwareItem
+  displayName: Keyboard Mekanik
+  thumbnail: {fileID: 0}
+  description: Papan ketik dengan switch mekanik per tombol. Setiap penekanan menutup
+    sirkuit dan mengirim scancode ke komputer melalui controller keyboard.
+  specs:
+  - label: Switch
+    value: Mechanical
+    unit: 
+  - label: Layout
+    value: TKL
+    unit: 
+  - label: Tombol
+    value: 87
+    unit: 
+  - label: Koneksi
+    value: USB-C
+    unit: 
+  modelPrefab: {fileID: 1026035844586011833, guid: b2f0b38ac758c4c38a91c12968fe6ca0, type: 3}
