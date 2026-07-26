@@ -15,5 +15,12 @@ MonoBehaviour:
   categoryName: Komponen PC
   items:
   - {fileID: 11400000, guid: ec1367ec4b0c846aeb5d367338b5171a, type: 2}
+  - {fileID: 11400000, guid: d743ba177a75d47c5a48e37926ba043f, type: 2}
+  - {fileID: 11400000, guid: 2f4bf8ae763b34f27a6bea241239017a, type: 2}
   - {fileID: 11400000, guid: ee610e9ac76f2445fb8b44db2c030f40, type: 2}
   - {fileID: 11400000, guid: d33a49c0411b04667a8a1edb1fd1b8b6, type: 2}
+  - {fileID: 11400000, guid: 2f2bb406524df49138bd28e67716f490, type: 2}
+  - {fileID: 11400000, guid: 36e1014c7ca514258b4efd05315b7a71, type: 2}
+  - {fileID: 11400000, guid: 74e5652356ddc4bffbd4037c69368f9a, type: 2}
+  - {fileID: 11400000, guid: 15d6dad9b5e1e40e088f487da400aed3, type: 2}
+  - {fileID: 11400000, guid: 77430cc9b285e4c9da574f38af94e090, type: 2}

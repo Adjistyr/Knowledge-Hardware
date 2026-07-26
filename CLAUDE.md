@@ -12,6 +12,11 @@ All game code lives under `Assets/_Game/`.
 
 There is **no CLI build pipeline** — this is Editor-driven.
 
+- **Organize models**: menu **Tools ▸ Knowledge-Hardware ▸ Organize Models** (`SliceBuilder.OrganizeModels`)
+  moves each `Assets/_Game/Models/<folder>` under its category dir (`Komponen PC` / `Peripheral` /
+  `Jaringan` / `Komputer & Perangkat`) via `AssetDatabase.MoveAsset` (preserves GUID + `.meta`;
+  never shell-`mv` while the Editor is open). Idempotent. The `M_*` paths in `SliceBuilder` assume this
+  has run, so run it **before** Build Slice on a freshly-dropped set of model folders.
 - **Generate content + scene**: in the Editor, run menu **Tools ▸ Knowledge-Hardware ▸ Build Slice**
   (`SliceBuilder.BuildSlice`). It regenerates the ScriptableObject data, UI prefabs, and the fully-wired
   `Assets/_Game/Scenes/Main.unity`. It is idempotent/re-runnable — rerun it after editing item data,

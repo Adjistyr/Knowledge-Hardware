@@ -15,5 +15,13 @@ MonoBehaviour:
   categoryName: Peripheral
   items:
   - {fileID: 11400000, guid: b01f017b3fda24e2cbaa08ec7e6cac8a, type: 2}
+  - {fileID: 11400000, guid: 9897b8a9353f243b78d9fbd0ba4cfdd8, type: 2}
   - {fileID: 11400000, guid: e1809bb3404b24524a5c5f455dc9c688, type: 2}
+  - {fileID: 11400000, guid: 540d36b01f82f41e1be1a45b74ca7faf, type: 2}
+  - {fileID: 11400000, guid: 1725aaf4fb7e447c4927626fe092f118, type: 2}
   - {fileID: 11400000, guid: fc328e952bdd247f9ac489dd829ccc36, type: 2}
+  - {fileID: 11400000, guid: 932375fbbb3d74f90a8571a86b05ac20, type: 2}
+  - {fileID: 11400000, guid: 4b39f3ab887d24eb4b02a604792d32af, type: 2}
+  - {fileID: 11400000, guid: 60fb5fe0b916d4c5bb949cc618e6778c, type: 2}
+  - {fileID: 11400000, guid: fbeb47ce7bf63439fb855a9bc06797ee, type: 2}
+  - {fileID: 11400000, guid: 12da63c7d8bba477eb3609ddc00055c4, type: 2}
