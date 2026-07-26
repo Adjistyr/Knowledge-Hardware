@@ -17,6 +17,8 @@ namespace KnowledgeHardware
         public float pitchSpeed = 0.2f;
         // Scroll magnitude differs per platform (~120/notch Windows, small on macOS) → keep tiny + clamp distance.
         public float zoomSpeed = 0.01f;
+        // Pinch delta is in screen pixels → needs a much smaller factor than a mouse scroll notch.
+        public float pinchZoomSpeed = 0.005f;
 
         public float pitchMin = -80f;
         public float pitchMax = 80f;
@@ -28,6 +30,8 @@ namespace KnowledgeHardware
         OrbitState _default;
         Vector2 _lastPointer;
         bool _dragging;
+        bool _pinching;
+        float _lastPinchDist;
 
         void Awake() => _default = state;
 
@@ -40,6 +44,9 @@ namespace KnowledgeHardware
         void LateUpdate()
         {
             if (target == null) return;
+
+            // Two-finger pinch zooms and suppresses rotation (else the primary touch also spins it).
+            if (TryPinchZoom()) { ApplyToTransform(); return; }
 
             var pointer = Pointer.current; // may be null with no device attached
             if (pointer != null)
@@ -66,6 +73,28 @@ namespace KnowledgeHardware
             }
 
             ApplyToTransform();
+        }
+
+        // Returns true while two fingers are down (caller then skips rotation for this frame).
+        bool TryPinchZoom()
+        {
+            var ts = Touchscreen.current;
+            if (ts == null) return false;
+            var t0 = ts.touches[0];
+            var t1 = ts.touches[1];
+            if (!t0.press.isPressed || !t1.press.isPressed) { _pinching = false; return false; }
+
+            float dist = Vector2.Distance(t0.position.ReadValue(), t1.position.ReadValue());
+            if (_pinching)
+            {
+                // Fingers apart (dist grows) → zoom in (negative dZoom, same sign convention as scroll).
+                float dZoom = (_lastPinchDist - dist) * pinchZoomSpeed;
+                state = OrbitMath.ApplyDelta(state, 0f, 0f, dZoom, pitchMin, pitchMax, distMin, distMax);
+            }
+            _pinching = true;
+            _lastPinchDist = dist;
+            _dragging = false; // avoid a rotate jump when a finger lifts and drag resumes
+            return true;
         }
 
         void ApplyToTransform()

@@ -15,5 +15,10 @@ namespace KnowledgeHardware
         [TextArea(3, 8)] public string description;
         public List<SpecEntry> specs = new List<SpecEntry>();
         public GameObject modelPrefab; // placeholder now, real model later
+
+        [Tooltip("Per-item orientation fix (degrees) applied on spawn — some imported FBX come in " +
+                 "upside-down/sideways (Z-up authoring). Whole-model, so no name-matching; safe to keep " +
+                 "on the catalog SO. Leave (0,0,0) for correctly-oriented models.")]
+        public Vector3 modelRotationEuler;
     }
 }

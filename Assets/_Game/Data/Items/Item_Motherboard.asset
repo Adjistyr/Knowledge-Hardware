@@ -33,3 +33,4 @@ MonoBehaviour:
     value: 4.0
     unit: 
   modelPrefab: {fileID: 919132149155446097, guid: d603763ea76b0494189b7ae2f3aedb30, type: 3}
+  modelRotationEuler: {x: 180, y: 0, z: 0}

@@ -18,3 +18,4 @@ MonoBehaviour:
     banyak server serta perangkat jaringan dalam satu tempat.
   specs: []
   modelPrefab: {fileID: 919132149155446097, guid: 6d12c4c26f51c4d869266b6857187f04, type: 3}
+  modelRotationEuler: {x: 0, y: 0, z: 0}

@@ -26,6 +26,14 @@ namespace KnowledgeHardware
 
         void Start()
         {
+            // Lock to landscape (both ways) at runtime — reliable regardless of Player Settings, which
+            // still control the launch/splash orientation (set Default Orientation = Landscape there too).
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+
             if (menuPanel != null) menuPanel.Populate(categories, SelectItem);
             ShowMenu();
         }
@@ -49,7 +57,8 @@ namespace KnowledgeHardware
             {
                 _currentModel = Instantiate(item.modelPrefab, stageAnchor);
                 _currentModel.transform.localPosition = Vector3.zero;
-                _currentModel.transform.localRotation = Quaternion.identity;
+                // Apply the per-item orientation fix BEFORE FitModel so bounds/recenter use the final pose.
+                _currentModel.transform.localRotation = Quaternion.Euler(item.modelRotationEuler);
                 FitModel(_currentModel); // normalize wildly-different imported scales
             }
 
@@ -72,19 +81,46 @@ namespace KnowledgeHardware
         void FitModel(GameObject model)
         {
             if (model == null || stageAnchor == null) return;
-            var renderers = model.GetComponentsInChildren<Renderer>();
-            if (renderers.Length == 0) return;
+            var renderers = MeshRenderers(model);
+            if (renderers.Count == 0) return;
 
-            var b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-            float maxDim = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-            if (maxDim > 1e-5f) model.transform.localScale *= targetModelSize / maxDim;
+            var b = CombinedBounds(renderers);
+            model.transform.localScale *= FitMath.ScaleFactor(FitMath.MaxDimension(b.size), targetModelSize);
 
             // Recompute after scaling to recenter on the anchor (orbit pivot).
-            renderers = model.GetComponentsInChildren<Renderer>();
-            b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+            renderers = MeshRenderers(model);
+            b = CombinedBounds(renderers);
             model.transform.position += stageAnchor.position - b.center;
+        }
+
+        // Only mesh-backed renderers count toward fit. Skipping particle/line/trail/empty renderers —
+        // whose bounds can be huge or off in space — keeps the real mesh from being scaled tiny or
+        // recentered onto empty space (which made some models look "too far" or refuse to orbit).
+        static List<Renderer> MeshRenderers(GameObject model)
+        {
+            var valid = new List<Renderer>();
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+            {
+                if (r is MeshRenderer)
+                {
+                    var mf = r.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) valid.Add(r);
+                }
+                else if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
+                {
+                    valid.Add(r);
+                }
+            }
+            // Fallback: if nothing matched (odd rig), use every renderer rather than fail to fit.
+            if (valid.Count == 0) valid.AddRange(model.GetComponentsInChildren<Renderer>());
+            return valid;
+        }
+
+        static Bounds CombinedBounds(List<Renderer> renderers)
+        {
+            var b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Count; i++) b.Encapsulate(renderers[i].bounds);
+            return b;
         }
 
         void ShowViewer()

@@ -111,3 +111,9 @@ InitTestScene*.unity*
 # regenerates GUIDs and the scene loses its model references.
 /[Aa]ssets/_Game/Models/
 /[Aa]ssets/_Game/Models.meta
+
+# Local model backup archives (models managed via Google Drive)
+*.zip
+
+# macOS
+.DS_Store

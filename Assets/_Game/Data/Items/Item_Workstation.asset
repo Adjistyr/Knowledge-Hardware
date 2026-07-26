@@ -18,3 +18,4 @@ MonoBehaviour:
     seperti rendering, simulasi, dan komputasi profesional.
   specs: []
   modelPrefab: {fileID: 919132149155446097, guid: 8d75869460c7b477389e26409077b1d9, type: 3}
+  modelRotationEuler: {x: 0, y: 0, z: 0}

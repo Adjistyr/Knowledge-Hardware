@@ -65,6 +65,18 @@ namespace KnowledgeHardware.EditorTools
         const string M_MacbookPro = MdlDevice + "/macbook-pro/source/MacBookPro.fbx";
         const string M_Ipad = MdlDevice + "/ipad-pro-2020/source/uploads_files_3041413_ipad_pro.fbx";
 
+        // Starting-guess orientation fix for FBX that import upside-down (docs/model-issues.md).
+        // 180° about X = flip; tune per model in the Editor, then rerun Build Slice.
+        static readonly Vector3 FlipUpsideDown = new Vector3(180f, 0f, 0f);
+
+        // ---- Menu theme (light/educational). Increment 1 covers the menu only; the viewer keeps its
+        // dark panels for now (separate screen, never shown together). ----
+        static readonly Color MenuBg = new Color(0.94f, 0.96f, 0.98f, 1f);
+        static readonly Color MenuText = new Color(0.13f, 0.15f, 0.18f, 1f);
+        static readonly Color MenuAccent = new Color(0.16f, 0.47f, 0.86f, 1f);
+        static readonly Color CardBg = Color.white;
+        static readonly Color CardThumbBg = new Color(0.90f, 0.92f, 0.94f, 1f);
+
         [MenuItem("Tools/Knowledge-Hardware/Build Slice")]
         public static void BuildSlice()
         {
@@ -142,6 +154,244 @@ namespace KnowledgeHardware.EditorTools
             }
             AssetDatabase.Refresh();
             Debug.Log($"[Knowledge-Hardware] Organize Models: moved {moved}, skipped {skipped}, missing {missing}. Now run Build Slice.");
+        }
+
+        // ---------- Material fix ----------
+
+        // Best-effort bulk fix for the two systemic import issues (see docs/model-issues.md):
+        //   (1) textures not linked  -> extract materials (External) + material-description search
+        //   (2) pink materials       -> convert non-URP shaders to Universal Render Pipeline/Lit
+        // NOT a silver bullet: models whose FBX material description doesn't name-match its texture
+        // files still need a manual remap. Idempotent — already-URP materials are skipped. Orientation
+        // (upside-down) and pivot/scale (can't-rotate) are per-model and NOT handled here.
+        [MenuItem("Tools/Knowledge-Hardware/Fix Model Materials")]
+        public static void FixModelMaterials()
+        {
+            var urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null)
+            {
+                Debug.LogError("[Knowledge-Hardware] 'Universal Render Pipeline/Lit' not found — URP not active?");
+                return;
+            }
+
+            // Collect every fbx/obj under Models/ (dynamic — no hardcoded list, covers unwired folders too).
+            var modelPaths = new List<string>();
+            foreach (var p in AssetDatabase.GetAllAssetPaths())
+            {
+                if (!p.StartsWith($"{Root}/Models/")) continue;
+                var lp = p.ToLowerInvariant();
+                if (lp.EndsWith(".fbx") || lp.EndsWith(".obj")) modelPaths.Add(p);
+            }
+
+            int extracted = 0, failed = 0;
+            try
+            {
+                for (int i = 0; i < modelPaths.Count; i++)
+                {
+                    string path = modelPaths[i];
+                    EditorUtility.DisplayProgressBar("Fix Model Materials", path, (float)i / Mathf.Max(1, modelPaths.Count));
+                    try
+                    {
+                        // .obj may not map to ModelImporter on every version — guard the cast.
+                        if (AssetImporter.GetAtPath(path) is ModelImporter importer)
+                        {
+                            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+                            importer.materialLocation = ModelImporterMaterialLocation.External;
+                            // Reuse existing .mat if a rerun already extracted one; else extraction creates it.
+                            importer.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName,
+                                ModelImporterMaterialSearch.Everywhere);
+                            importer.SaveAndReimport();
+                            extracted++;
+                        }
+                    }
+                    catch (System.Exception e)
+                    {
+                        failed++;
+                        Debug.LogError($"[Knowledge-Hardware] Material extract failed: {path} — {e.Message}");
+                    }
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+
+            // Pass 2: scope per hardware folder (Assets/_Game/Models/<cat>/<hw>) so texture search
+            // never crosses models. Convert to URP + assign _BaseMap/_BumpMap by name-match, since the
+            // FBX material description didn't link the separate PBR texture files.
+            var hwRoots = new HashSet<string>();
+            foreach (var p in modelPaths)
+            {
+                var parts = p.Split('/');
+                if (parts.Length >= 5) hwRoots.Add(string.Join("/", parts, 0, 5));
+            }
+
+            int converted = 0, baseAssigned = 0, normalAssigned = 0;
+            foreach (var hw in hwRoots)
+            {
+                // Classify textures in this folder by map type (from the filename).
+                var baseTex = new List<(string norm, string path)>();
+                var normalTex = new List<(string norm, string path)>();
+                var allTex = new List<(string norm, string path)>();
+                bool anyTokened = false;
+                foreach (var tg in AssetDatabase.FindAssets("t:Texture2D", new[] { hw }))
+                {
+                    string tp = AssetDatabase.GUIDToAssetPath(tg);
+                    string n = Norm(Path.GetFileNameWithoutExtension(tp));
+                    allTex.Add((n, tp));
+                    bool isNormal = n.Contains("normal") || n.Contains("_nrm") || n.Contains("_norm") || n.EndsWith("_n");
+                    bool isBase = n.Contains("basecolor") || n.Contains("base_color") || n.Contains("albedo") || n.Contains("diffuse");
+                    bool isOther = n.Contains("metal") || n.Contains("rough") || n.Contains("height") || n.Contains("_ao")
+                                   || n.Contains("occlusion") || n.Contains("emiss") || n.Contains("specular")
+                                   || n.Contains("gloss") || n.Contains("mask") || n.Contains("mixed");
+                    if (isNormal) { normalTex.Add((n, tp)); anyTokened = true; }
+                    else if (isBase) { baseTex.Add((n, tp)); anyTokened = true; }
+                    else if (isOther) { anyTokened = true; }
+                }
+                // No map-type tokens anywhere (plain names like KeyB.jpg) → treat all as base candidates.
+                var baseCandidates = anyTokened ? baseTex : allTex;
+
+                var mats = new List<Material>();
+                foreach (var mg in AssetDatabase.FindAssets("t:Material", new[] { hw }))
+                {
+                    var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(mg));
+                    if (m != null) mats.Add(m);
+                }
+                // Longest material name first so specific names claim their texture before generic ones.
+                mats.Sort((a, b) => Norm(b.name).Length.CompareTo(Norm(a.name).Length));
+
+                var usedBase = new HashSet<string>();
+                foreach (var mat in mats)
+                {
+                    if (mat.shader != null && !mat.shader.name.StartsWith("Universal Render Pipeline/"))
+                    {
+                        Texture main = mat.HasProperty("_MainTex") ? mat.GetTexture("_MainTex") : null;
+                        Color col = mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white;
+                        mat.shader = urpLit;
+                        if (main != null) mat.SetTexture("_BaseMap", main);
+                        mat.SetColor("_BaseColor", col);
+                        converted++;
+                    }
+                    string nm = Norm(mat.name);
+
+                    if (mat.GetTexture("_BaseMap") == null)
+                    {
+                        string chosen = PickByName(baseCandidates, nm, usedBase);
+                        if (chosen == null && baseCandidates.Count == 1) chosen = baseCandidates[0].path;
+                        if (chosen != null)
+                        {
+                            var t = AssetDatabase.LoadAssetAtPath<Texture>(chosen);
+                            if (t != null) { mat.SetTexture("_BaseMap", t); usedBase.Add(chosen); baseAssigned++; }
+                        }
+                    }
+                    if (mat.GetTexture("_BumpMap") == null && normalTex.Count > 0)
+                    {
+                        string chosenN = PickByName(normalTex, nm, null);
+                        if (chosenN != null)
+                        {
+                            var t = AssetDatabase.LoadAssetAtPath<Texture>(chosenN);
+                            if (t != null) { mat.SetTexture("_BumpMap", t); mat.EnableKeyword("_NORMALMAP"); normalAssigned++; }
+                        }
+                    }
+                    EditorUtility.SetDirty(mat);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[Knowledge-Hardware] Fix Model Materials: extracted {extracted} models ({failed} failed), " +
+                      $"converted {converted} materials to URP, assigned {baseAssigned} base + {normalAssigned} normal maps. " +
+                      $"Verify per docs/model-issues.md — anything still untextured needs a manual remap.");
+        }
+
+        // Normalize a name for matching: lowercase, non-alphanumeric → '_' (so "Metal.1"/"RTX 3080"
+        // line up with texture files like "Metal.1_Base_color"/"RTX_3080_Base_Color").
+        static string Norm(string s)
+        {
+            var sb = new System.Text.StringBuilder(s.Length);
+            foreach (char ch in s.ToLowerInvariant())
+                sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
+            return sb.ToString();
+        }
+
+        // Pick the texture whose (normalized) filename contains the material name; skip already-used
+        // ones. Returns null if no confident match (material name too short or nothing matches).
+        static string PickByName(List<(string norm, string path)> cands, string matName, HashSet<string> used)
+        {
+            if (matName.Length < 3) return null;
+            foreach (var c in cands)
+            {
+                if (used != null && used.Contains(c.path)) continue;
+                if (c.norm.Contains(matName)) return c.path;
+            }
+            return null;
+        }
+
+        // ---------- Thumbnails ----------
+
+        // Render each item's model to a PNG and assign it as the card thumbnail. Uses the Editor's
+        // built-in static preview (auto-framed + lit) — no manual images needed. Build Slice preserves
+        // thumbnails (Item() never touches the field), so run this after Build Slice in any order.
+        // Note: previews render the RAW model, so upside-down FBX get upside-down thumbnails until their
+        // orientation is baked (modelRotationEuler is a runtime spawn fix, not an asset change).
+        [MenuItem("Tools/Knowledge-Hardware/Generate Thumbnails")]
+        public static void GenerateThumbnails()
+        {
+            string dir = $"{Root}/Data/Thumbnails";
+            EnsureFolder(dir);
+
+            int done = 0, skipped = 0;
+            foreach (var g in AssetDatabase.FindAssets("t:HardwareItem", new[] { $"{Root}/Data/Items" }))
+            {
+                var item = AssetDatabase.LoadAssetAtPath<HardwareItem>(AssetDatabase.GUIDToAssetPath(g));
+                if (item == null || item.modelPrefab == null) { skipped++; continue; }
+
+                string modelPath = AssetDatabase.GetAssetPath(item.modelPrefab);
+                var ed = UnityEditor.Editor.CreateEditor(item.modelPrefab);
+                Texture2D preview = null;
+                try { preview = ed.RenderStaticPreview(modelPath, null, 256, 256); }
+                finally { Object.DestroyImmediate(ed); }
+                if (preview == null) { skipped++; Debug.LogWarning($"[Knowledge-Hardware] No preview for {item.name}"); continue; }
+
+                var readable = MakeReadable(preview);
+                byte[] png = readable.EncodeToPNG();
+                Object.DestroyImmediate(readable);
+
+                string pngPath = $"{dir}/{item.name}.png";
+                File.WriteAllBytes(pngPath, png);
+                AssetDatabase.ImportAsset(pngPath);
+
+                if (AssetImporter.GetAtPath(pngPath) is TextureImporter ti)
+                {
+                    ti.textureType = TextureImporterType.Sprite;
+                    ti.alphaIsTransparency = true;
+                    ti.SaveAndReimport();
+                }
+
+                item.thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(pngPath);
+                EditorUtility.SetDirty(item);
+                done++;
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[Knowledge-Hardware] Thumbnails: {done} generated, {skipped} skipped. Press Play — the menu " +
+                      $"binds item.thumbnail at runtime (no Build Slice needed).");
+        }
+
+        // Preview textures aren't always CPU-readable; blit through a RenderTexture to get one EncodeToPNG can read.
+        static Texture2D MakeReadable(Texture2D src)
+        {
+            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(src, rt);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var outTex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
+            outTex.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+            outTex.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            return outTex;
         }
 
         // ---------- Data (ScriptableObjects) ----------
@@ -381,6 +631,14 @@ namespace KnowledgeHardware.EditorTools
                     new SpecEntry("Tahun", "2020", ""),
                 });
 
+            // Orientation fixes — flagged as "terbalik" (upside-down) during Play review. Starting guess;
+            // adjust each in the Editor / SliceBuilder and rerun Build Slice.
+            foreach (var it in new[] { motherboard, moboAsus, cpuAmd, printer, router, laptop })
+            {
+                it.modelRotationEuler = FlipUpsideDown;
+                EditorUtility.SetDirty(it);
+            }
+
             var pc = Category("Cat_PC", "Komponen PC",
                 new[] { motherboard, moboAsus, cpuAmd, ram, vga, psu, hdd, ssd, coolingFan, usb });
             var peripheral = Category("Cat_Peripheral", "Peripheral",
@@ -393,7 +651,8 @@ namespace KnowledgeHardware.EditorTools
             return new List<HardwareCategory> { pc, peripheral, network, device };
         }
 
-        static HardwareItem Item(string assetName, string display, string modelPath, string desc, SpecEntry[] specs)
+        static HardwareItem Item(string assetName, string display, string modelPath, string desc, SpecEntry[] specs,
+            Vector3 rotation = default)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null)
@@ -410,6 +669,7 @@ namespace KnowledgeHardware.EditorTools
             it.description = desc;
             it.modelPrefab = model;
             it.specs = new List<SpecEntry>(specs);
+            it.modelRotationEuler = rotation;
             EditorUtility.SetDirty(it);
             return it;
         }
@@ -431,27 +691,48 @@ namespace KnowledgeHardware.EditorTools
 
         // ---------- UI prefabs ----------
 
+        // Card: thumbnail area on top, name below. GridLayoutGroup (in MenuPanel) governs cell size,
+        // so the card's own size is just a sensible default; internals anchor so they scale with the cell.
         static GameObject BuildHardwareButtonPrefab()
         {
-            var go = new GameObject("HardwareButton", typeof(RectTransform));
+            var go = new GameObject("HardwareCard", typeof(RectTransform));
             var rt = (RectTransform)go.transform;
-            rt.sizeDelta = new Vector2(440, 72);
+            rt.sizeDelta = new Vector2(330, 180);
 
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.2f, 0.2f, 0.28f, 1f);
+            img.color = CardBg;
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             var hb = go.AddComponent<HardwareButton>();
 
-            var label = Text("Label", go.transform, "Item", 28, TextAlignmentOptions.Left);
-            var lrt = StretchFull(label.gameObject);
-            lrt.offsetMin = new Vector2(20, 0);
-            lrt.offsetMax = new Vector2(-20, 0);
+            // Thumbnail (top, leaves room for the name strip at the bottom).
+            var iconGo = new GameObject("Icon", typeof(RectTransform));
+            iconGo.transform.SetParent(go.transform, false);
+            var iconRt = (RectTransform)iconGo.transform;
+            iconRt.anchorMin = new Vector2(0, 1);
+            iconRt.anchorMax = new Vector2(1, 1);
+            iconRt.pivot = new Vector2(0.5f, 1);
+            iconRt.sizeDelta = new Vector2(-24, 118);
+            iconRt.anchoredPosition = new Vector2(0, -12);
+            var icon = iconGo.AddComponent<Image>();
+            icon.color = CardThumbBg; // placeholder until a thumbnail is assigned (increment 2)
+            icon.preserveAspect = true;
+            hb.icon = icon;
+
+            // Name strip (bottom).
+            var label = Text("Label", go.transform, "Item", 22, TextAlignmentOptions.Center);
+            label.color = MenuText;
+            var lrt = (RectTransform)label.transform;
+            lrt.anchorMin = new Vector2(0, 0);
+            lrt.anchorMax = new Vector2(1, 0);
+            lrt.pivot = new Vector2(0.5f, 0);
+            lrt.sizeDelta = new Vector2(-20, 50);
+            lrt.anchoredPosition = new Vector2(0, 8);
             hb.label = label;
 
             var le = go.AddComponent<LayoutElement>();
-            le.minHeight = 72;
-            le.preferredWidth = 440;
+            le.minHeight = 180;
+            le.minWidth = 330;
 
             return SaveUIPrefab(go, "HardwareButton");
         }
@@ -524,6 +805,9 @@ namespace KnowledgeHardware.EditorTools
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
+            // Match both axes so UI doesn't shrink on tall/narrow phone aspect ratios (default match=0
+            // only tracks width → tiny UI in landscape on 20:9 devices).
+            scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             var systemsGo = new GameObject("Systems");
@@ -531,9 +815,11 @@ namespace KnowledgeHardware.EditorTools
             hotspot.cam = cam;
 
             // ----- Menu panel (scrollable, multi-category) -----
-            var menuGo = Panel("MenuPanel", canvas.transform, new Color(0.08f, 0.09f, 0.12f, 1f));
+            var menuGo = Panel("MenuPanel", canvas.transform, MenuBg);
             var menu = menuGo.AddComponent<MenuPanel>();
-            var menuTitle = Text("Title", menuGo.transform, "Knowledge Hardware", 56, TextAlignmentOptions.Center);
+            var menuTitle = Text("Title", menuGo.transform, "Ensiklopedia Hardware", 56, TextAlignmentOptions.Center);
+            menuTitle.color = MenuText;
+            menuTitle.fontStyle = FontStyles.Bold;
             AnchorTop(menuTitle.gameObject, 100, 40);
             menu.titleText = menuTitle;
 
@@ -557,7 +843,7 @@ namespace KnowledgeHardware.EditorTools
             StretchFull(viewport);
             viewport.AddComponent<RectMask2D>();
             var vpImg = viewport.AddComponent<Image>(); // raycast target so drag-to-scroll registers
-            vpImg.color = new Color(0.1f, 0.11f, 0.15f, 0.4f);
+            vpImg.color = new Color(1f, 1f, 1f, 0.01f); // near-invisible on the light menu, still raycastable
 
             var contentGo = new GameObject("Content", typeof(RectTransform));
             contentGo.transform.SetParent(viewport.transform, false);
@@ -634,9 +920,9 @@ namespace KnowledgeHardware.EditorTools
 
             var tabButtons = new Button[4];
             tabButtons[0] = MakeButton("Tab_Info", tabBar.transform, "Info");
-            tabButtons[1] = MakeButton("Tab_Rotate", tabBar.transform, "Rotate");
-            tabButtons[2] = MakeButton("Tab_Exploded", tabBar.transform, "Exploded");
-            tabButtons[3] = MakeButton("Tab_Hotspot", tabBar.transform, "Hotspot");
+            tabButtons[1] = MakeButton("Tab_Rotate", tabBar.transform, "Putar");
+            tabButtons[2] = MakeButton("Tab_Exploded", tabBar.transform, "Bongkar");
+            tabButtons[3] = MakeButton("Tab_Hotspot", tabBar.transform, "Titik Info");
 
             // Content area (right side)
             var content = new GameObject("ContentArea", typeof(RectTransform));
@@ -678,9 +964,9 @@ namespace KnowledgeHardware.EditorTools
             // Rotate panel
             var rotatePanel = Panel("RotatePanel", content.transform, new Color(0.08f, 0.09f, 0.12f, 0.9f));
             var rotateHint = Text("Hint", rotatePanel.transform,
-                "Seret (drag) untuk memutar.\nScroll untuk zoom.", 26, TextAlignmentOptions.Center);
+                "Seret untuk memutar.\nCubit (pinch) atau scroll untuk zoom.", 26, TextAlignmentOptions.Center);
             StretchFull(rotateHint.gameObject);
-            var resetBtn = MakeButton("ResetView", rotatePanel.transform, "Reset View");
+            var resetBtn = MakeButton("ResetView", rotatePanel.transform, "Atur Ulang");
             var resetRt = (RectTransform)resetBtn.transform;
             resetRt.anchorMin = new Vector2(0.5f, 0);
             resetRt.anchorMax = new Vector2(0.5f, 0);
@@ -690,7 +976,7 @@ namespace KnowledgeHardware.EditorTools
 
             // Exploded panel
             var explodedPanel = Panel("ExplodedPanel", content.transform, new Color(0.08f, 0.09f, 0.12f, 0.9f));
-            var explodeLabel = Text("Label", explodedPanel.transform, "Exploded View", 28, TextAlignmentOptions.Center);
+            var explodeLabel = Text("Label", explodedPanel.transform, "Tampilan Bongkar", 28, TextAlignmentOptions.Center);
             AnchorTop(explodeLabel.gameObject, 60, 30);
             var slider = BuildSlider(explodedPanel.transform);
             var sliderRt = (RectTransform)slider.transform;
