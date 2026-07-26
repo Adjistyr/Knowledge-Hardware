@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 
 Unity 6 (`6000.5.4f1`, URP `17.5.0`) interactive 3D knowledge base for computer/network hardware.
-Flow: main menu → pick hardware → 3D viewer with 4 tabs (Info / Rotate / Exploded / Hotspot).
+Flow: main menu (light card grid) → pick hardware → 3D viewer with 4 tabs (Info / Putar / Bongkar /
+Titik Info). UI copy is fully Indonesian. Target build is **Android, landscape**.
 All game code lives under `Assets/_Game/`.
 
 ## Build / run / test
@@ -26,6 +27,11 @@ There is **no CLI build pipeline** — this is Editor-driven.
   (`SliceBuilder.BuildSlice`). It regenerates the ScriptableObject data, UI prefabs, and the fully-wired
   `Assets/_Game/Scenes/Main.unity`. It is idempotent/re-runnable — rerun it after editing item data,
   model wiring, or scene layout in `SliceBuilder`.
+- **Generate thumbnails**: menu **Tools ▸ Knowledge-Hardware ▸ Generate Thumbnails**
+  (`SliceBuilder.GenerateThumbnails`) renders each item's model (`Editor.RenderStaticPreview`) to a PNG in
+  `Assets/_Game/Data/Thumbnails/`, imports it as a Sprite, and assigns `HardwareItem.thumbnail`. Build Slice
+  never touches `thumbnail`, so run this in any order. Renders the RAW model → upside-down FBX get
+  upside-down thumbnails (orientation fix is runtime-only).
 - **Run**: open `Assets/_Game/Scenes/Main.unity` → Play.
 - **Tests**: Window ▸ General ▸ Test Runner ▸ **EditMode** ▸ Run All. Only the pure `Logic/` classes
   are unit-tested; run a single test by selecting it in the Test Runner tree.
@@ -43,7 +49,9 @@ references the `Game` assembly and tests only these classes.
 holds `SliceBuilder`). Don't add `UnityEditor` usage to the runtime assembly.
 
 **Data model — deliberately split.** `HardwareItem` (ScriptableObject) is catalog/text data only:
-`displayName`, `description`, `specs`, `modelPrefab`. Per-part *spatial* data (explode direction, hotspot
+`displayName`, `description`, `specs`, `modelPrefab`, `thumbnail` (menu card image), and
+`modelRotationEuler` (whole-model orientation fix applied on spawn — the one spatial value kept on the SO,
+since it needs no name-matching). Per-part *spatial* data (explode direction, hotspot
 label/description) lives on `HardwarePart` MonoBehaviours attached to the model prefab's child objects —
 NOT on the SO. This avoids fragile name-matching between SO and mesh hierarchy; controllers just call
 `GetComponentsInChildren<HardwarePart>()`.
@@ -51,6 +59,8 @@ NOT on the SO. This avoids fragile name-matching between SO and mesh hierarchy; 
 **Runtime flow.** `AppController` owns everything: single scene, panel toggle (no scene loads). On
 `SelectItem` it spawns `item.modelPrefab` under `stageAnchor`, then:
 - `FitModel` normalizes wildly-different import scales (scales to `targetModelSize`, recenters on anchor).
+  It counts **only mesh-backed renderers** (`MeshRenderer`/`SkinnedMeshRenderer`) — ignoring particle/empty
+  renderers whose bounds otherwise made models tiny/off-center. Scale math is in `Logic/FitMath` (tested).
 - Counts `HardwarePart` children → `hasParts`. `ViewerPanel.Show(item, hasParts)` →
   `TabController.SetPartFeatures(hasParts)` **auto-hides the Exploded + Hotspot tabs** for part-less models
   (imported single-mesh models have zero `HardwarePart`, so they show only Info + Rotate).
@@ -72,4 +82,26 @@ editing `Main.unity` by hand (a hand-edit is overwritten on the next Build Slice
 - Hotspot picking needs a `Collider` on each part; imported meshes have none by default.
 - `Assets/_Game/Models/` is **gitignored** (assets managed externally via Google Drive). Back up/restore
   the whole folder *including `.meta` files* — copying bare `.fbx` regenerates GUIDs and breaks the scene's
-  model references.
+  model references. Download link + per-category layout in `README.md`.
+- `OrbitCamera`: touch **rotate** = one-finger drag; **zoom** = two-finger pinch (`Touchscreen.current`) or
+  mouse scroll. `AppController.Start` locks landscape at runtime, but Player Settings still control the
+  splash/launch orientation.
+- `*.zip` and `.DS_Store` are gitignored. A 723 MB `Models.zip` backup lives in the working tree — never
+  stage it; its stray `.zip.meta` is harmless noise.
+
+## Current state & next steps (as of 2026-07-27)
+
+Shipped (merged to `main`): 28 items / 4 categories; light card-grid menu; model fit/orientation fixes;
+mobile landscape + pinch-zoom; `Organize Models` / `Fix Model Materials` / `Generate Thumbnails` commands.
+
+Open follow-ups:
+- **ProjectSettings NOT committed** — the working-tree `ProjectSettings.asset` reverted the Android app id.
+  User must set in Player Settings: **Default Orientation = Landscape**, **Package Name =
+  `com.knowladgehardware.adjistyr.urpblank`**, IL2CPP + ARM64. Commit it afterward.
+- **Thumbnails** generated + assigned but reportedly not visible on cards in-app — needs debugging
+  (check card `Icon` Image anchors/enabled, or whether `item.thumbnail` survives Play).
+- **Model issues** tracked in `docs/model-issues.md`: per-model texture remaps still manual for some;
+  `modelRotationEuler` guesses (6 models set to `(180,0,0)`) need per-model tuning; `mouse` model's mesh
+  doesn't render (import issue, not scale/orientation).
+- **UI increments left**: viewer light theme (top bar / tabs / info-rotate-exploded-hotspot panels /
+  tooltip / camera bg); thumbnail transparent background; bake orientation into thumbnails.
