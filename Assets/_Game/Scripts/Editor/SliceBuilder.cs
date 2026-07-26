@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace KnowledgeHardware.EditorTools
 {
     /// <summary>
-    /// One-shot generator: SO data (12-item-ready, currently the 7 with .fbx), UI prefabs, and a
+    /// One-shot generator: SO data (28 items across 4 categories), UI prefabs, and a
     /// fully-wired Main.unity with a scrollable multi-category menu. Re-runnable (overwrites).
     /// Model refs point straight at the imported .fbx assets — no placeholder prefabs.
     /// onClick handlers are wired at RUNTIME (Start), so only object references get serialized.
@@ -21,14 +21,49 @@ namespace KnowledgeHardware.EditorTools
     {
         const string Root = "Assets/_Game";
 
-        // Best available file per hardware (only .fbx-backed items for now).
-        const string M_Motherboard = Root + "/Models/Motherboard/x570-prime-motherboard-hq-pbr/source/X570Asus.fbx";
-        const string M_Ram = Root + "/Models/Ram/crucial-8-gb-ddr4-2133-ram/source/RAM.fbx";
-        const string M_Vga = Root + "/Models/Vga/geforce-rtx-3080-graphics-card/source/model.fbx";
-        const string M_Keyboard = Root + "/Models/Keyboard/44-keyboard-by-datsketch/lowprofilemechanicalkeyboard.fbx";
-        const string M_Monitor = Root + "/Models/Monitor/m79xm3vymdxc-monitor/monitor.fbx";
-        const string M_Speaker = Root + "/Models/Speaker/oogou-a52-speakers-black-and-white/source/OOGOU A52 Speakers B_W.fbx";
-        const string M_Router = Root + "/Models/router-20/source/Router/Router.fbx";
+        // Category dirs under Models/. Names deliberately match the UI category display names.
+        // Single source of truth: both the M_* paths and OrganizeModels() derive from these, so a
+        // rename stays consistent across wiring + the folder-reorg command.
+        const string MdlPc = Root + "/Models/Komponen PC";
+        const string MdlPeriph = Root + "/Models/Peripheral";
+        const string MdlNet = Root + "/Models/Jaringan";
+        const string MdlDevice = Root + "/Models/Komputer & Perangkat";
+
+        // Best available file per hardware. Paths assume "Organize Models" has run (folders live under
+        // their category dir). Models/ is gitignored (Google Drive) so these resolve only where the
+        // files exist locally; Item() logs a warning + still creates the SO otherwise.
+        const string M_Motherboard = MdlPc + "/Motherboard/x570-prime-motherboard-hq-pbr/source/X570Asus.fbx";
+        const string M_Ram = MdlPc + "/Ram/crucial-8-gb-ddr4-2133-ram/source/RAM.fbx";
+        const string M_Vga = MdlPc + "/Vga/geforce-rtx-3080-graphics-card/source/model.fbx";
+        const string M_MoboAsus = MdlPc + "/motherboard-asus-gaming/source/uploads_files_2566529_Asus+Rog+Strix+z-390+i-gaming_fbx.fbx";
+        const string M_CpuAmd = MdlPc + "/cpu-amd/source/uploads_files_124784_020223_amd_sempron.FBX";
+        const string M_Psu = MdlPc + "/Power Supply Corsair SF 600W/source/uploads_files_2510734_Corsair+SF+600+-+Fbx.fbx";
+        const string M_Hdd = MdlPc + "/HARDISK SEAGATE/source/uploads_files_4710734_Hardisk.fbx";
+        const string M_Ssd = MdlPc + "/NVMe M-2 SSD/source/uploads_files_3122375_cgtrader_optimized_SSD.fbx";
+        const string M_CoolingFan = MdlPc + "/cooling-fan-laptop/source/uploads_files_3519487_laptop_cooling_fan_(FBX).fbx";
+        const string M_Usb = MdlPc + "/usb-flashdisk/source/USB.fbx";
+
+        const string M_Keyboard = MdlPeriph + "/Keyboard/44-keyboard-by-datsketch/lowprofilemechanicalkeyboard.fbx";
+        const string M_Monitor = MdlPeriph + "/Monitor/m79xm3vymdxc-monitor/monitor.fbx";
+        const string M_Speaker = MdlPeriph + "/Speaker/oogou-a52-speakers-black-and-white/source/OOGOU A52 Speakers B_W.fbx";
+        const string M_MonitorHp = MdlPeriph + "/monitor-hp/source/uploads_files_117150_FBX.fbx";
+        const string M_Mouse = MdlPeriph + "/mouse/source/uploads_files_916725_wireless_mouse.fbx";
+        const string M_Headphone = MdlPeriph + "/headphone-BEATS STUDIO 3/source/uploads_files_3385874_BeatsStudio3_Smooth.fbx";
+        const string M_Printer = MdlPeriph + "/CANON Printer/source/uploads_files_2202676_Printer.FBX";
+        const string M_Wacom = MdlPeriph + "/Wacom Intuos Drawing Tablet/source/uploads_files_6251833_cgtrader_optimized_penTablet.fbx";
+        const string M_Microphone = MdlPeriph + "/microphone-stand/source/uploads_files_2949597_mikrofon.fbx";
+        const string M_LedKeyboard = MdlPeriph + "/LED+keyboard/source/LED+keyboard.fbx";
+        const string M_VgaToHdmi = MdlPeriph + "/vgaToHdmi/source/uploads_files_4776632_HDMI.fbx";
+
+        const string M_Router = MdlNet + "/router-20/source/Router/Router.fbx";
+        // data-center-rack ships as .obj (no FBX); Unity imports .obj as a model just the same.
+        const string M_DataCenterRack = MdlNet + "/data-center-rack/source/single server 3d model.obj";
+
+        const string M_Workstation = MdlDevice + "/Workstation-pc/source/workstatison-pc.fbx";
+        const string M_Laptop = MdlDevice + "/laptop/source/Low_Poly_Laptop.fbx";
+        const string M_MacMini = MdlDevice + "/mac-mini-apple/source/Mac_Mini.fbx";
+        const string M_MacbookPro = MdlDevice + "/macbook-pro/source/MacBookPro.fbx";
+        const string M_Ipad = MdlDevice + "/ipad-pro-2020/source/uploads_files_3041413_ipad_pro.fbx";
 
         [MenuItem("Tools/Knowledge-Hardware/Build Slice")]
         public static void BuildSlice()
@@ -51,6 +86,62 @@ namespace KnowledgeHardware.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[Knowledge-Hardware] Slice built. Open Assets/_Game/Scenes/Main.unity and press Play.");
+        }
+
+        // ---------- Model folder reorg ----------
+
+        // Move each model folder under its category dir. Uses AssetDatabase.MoveAsset (NOT shell mv)
+        // so GUIDs + .meta are preserved and scene refs survive even with the Editor open — a shell
+        // move while Unity runs desyncs .meta. Idempotent: a folder already at its destination is
+        // skipped, so it's safe to re-run. Run this BEFORE Build Slice (the M_* paths assume it ran).
+        [MenuItem("Tools/Knowledge-Hardware/Organize Models")]
+        public static void OrganizeModels()
+        {
+            var map = new (string folder, string categoryDir)[]
+            {
+                ("Motherboard", MdlPc), ("Ram", MdlPc), ("Vga", MdlPc),
+                ("motherboard-asus-gaming", MdlPc), ("cpu-amd", MdlPc),
+                ("Power Supply Corsair SF 600W", MdlPc), ("HARDISK SEAGATE", MdlPc),
+                ("NVMe M-2 SSD", MdlPc), ("cooling-fan-laptop", MdlPc), ("usb-flashdisk", MdlPc),
+                ("Case", MdlPc), ("Processor", MdlPc), ("Storage", MdlPc),
+
+                ("Keyboard", MdlPeriph), ("Monitor", MdlPeriph), ("Speaker", MdlPeriph),
+                ("LED+keyboard", MdlPeriph), ("monitor-hp", MdlPeriph), ("mouse", MdlPeriph),
+                ("headphone-BEATS STUDIO 3", MdlPeriph), ("Headphone", MdlPeriph),
+                ("CANON Printer", MdlPeriph), ("Wacom Intuos Drawing Tablet", MdlPeriph),
+                ("microphone-stand", MdlPeriph), ("vgaToHdmi", MdlPeriph),
+
+                ("router-20", MdlNet), ("data-center-rack", MdlNet),
+
+                ("Workstation-pc", MdlDevice), ("laptop", MdlDevice), ("mac-mini-apple", MdlDevice),
+                ("macbook-pro", MdlDevice), ("ipad-pro-2020", MdlDevice),
+            };
+
+            // Category dirs must exist before MoveAsset; create them outside any batching so
+            // IsValidFolder(dst) sees them immediately.
+            EnsureFolder(MdlPc);
+            EnsureFolder(MdlPeriph);
+            EnsureFolder(MdlNet);
+            EnsureFolder(MdlDevice);
+
+            int moved = 0, skipped = 0, missing = 0;
+            foreach (var (folder, categoryDir) in map)
+            {
+                string src = $"{Root}/Models/{folder}";
+                string dst = $"{categoryDir}/{folder}";
+                if (AssetDatabase.IsValidFolder(dst)) { skipped++; continue; } // already organized
+                if (!AssetDatabase.IsValidFolder(src))
+                {
+                    missing++;
+                    Debug.LogWarning($"[Knowledge-Hardware] Folder not found, skipped: {src}");
+                    continue;
+                }
+                string err = AssetDatabase.MoveAsset(src, dst);
+                if (string.IsNullOrEmpty(err)) moved++;
+                else Debug.LogError($"[Knowledge-Hardware] Move failed {src} -> {dst}: {err}");
+            }
+            AssetDatabase.Refresh();
+            Debug.Log($"[Knowledge-Hardware] Organize Models: moved {moved}, skipped {skipped}, missing {missing}. Now run Build Slice.");
         }
 
         // ---------- Data (ScriptableObjects) ----------
@@ -129,11 +220,177 @@ namespace KnowledgeHardware.EditorTools
                     new SpecEntry("Port LAN", "4", ""),
                 });
 
-            var pc = Category("Cat_PC", "Komponen PC", new[] { motherboard, ram, vga });
-            var peripheral = Category("Cat_Peripheral", "Peripheral", new[] { keyboard, monitor, speaker });
-            var network = Category("Cat_Network", "Jaringan", new[] { router });
+            // ----- Second wave. Specs only where the value is unambiguous from the product name;
+            // everything else is description-only (empty specs) so we don't ship invented numbers. -----
 
-            return new List<HardwareCategory> { pc, peripheral, network };
+            var moboAsus = Item("Item_MoboAsus", "Motherboard ASUS ROG (Z390)", M_MoboAsus,
+                "Motherboard gaming ASUS ROG Strix seri Z390. Papan utama yang menghubungkan CPU, RAM, " +
+                "kartu grafis, dan penyimpanan.",
+                new[]
+                {
+                    new SpecEntry("Merek", "ASUS ROG Strix", ""),
+                    new SpecEntry("Chipset", "Intel Z390", ""),
+                });
+
+            var cpuAmd = Item("Item_CpuAmd", "Prosesor AMD Sempron", M_CpuAmd,
+                "CPU (prosesor) AMD Sempron — otak komputer yang menjalankan instruksi dan mengatur " +
+                "seluruh operasi sistem.",
+                new[]
+                {
+                    new SpecEntry("Merek", "AMD", ""),
+                    new SpecEntry("Seri", "Sempron", ""),
+                });
+
+            var psu = Item("Item_Psu", "Power Supply Corsair SF 600W", M_Psu,
+                "Power Supply Unit (PSU) Corsair SF. Mengubah listrik AC dari stopkontak menjadi tegangan " +
+                "DC untuk seluruh komponen komputer.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Corsair", ""),
+                    new SpecEntry("Seri", "SF", ""),
+                    new SpecEntry("Daya", "600", "W"),
+                });
+
+            var hdd = Item("Item_Hdd", "HDD Seagate", M_Hdd,
+                "Hard Disk Drive (HDD) Seagate. Media penyimpanan magnetik non-volatil berkapasitas besar " +
+                "dan ekonomis.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Seagate", ""),
+                    new SpecEntry("Tipe", "HDD", ""),
+                });
+
+            var ssd = Item("Item_Ssd", "SSD NVMe M.2", M_Ssd,
+                "SSD dengan form factor M.2 dan antarmuka NVMe. Penyimpanan solid-state berkecepatan tinggi " +
+                "yang terhubung langsung ke jalur PCIe.",
+                new[]
+                {
+                    new SpecEntry("Tipe", "SSD", ""),
+                    new SpecEntry("Interface", "NVMe", ""),
+                    new SpecEntry("Form", "M.2", ""),
+                });
+
+            var coolingFan = Item("Item_CoolingFan", "Kipas Pendingin Laptop", M_CoolingFan,
+                "Kipas pendingin (cooling fan) laptop. Membuang panas dari komponen internal agar suhu " +
+                "tetap aman saat beban tinggi.",
+                new SpecEntry[0]);
+
+            var usb = Item("Item_Usb", "USB Flashdisk", M_Usb,
+                "USB flash drive (flashdisk). Penyimpanan portabel berbasis flash yang terhubung lewat " +
+                "port USB.",
+                new[]
+                {
+                    new SpecEntry("Koneksi", "USB", ""),
+                });
+
+            var printer = Item("Item_Printer", "Printer Canon", M_Printer,
+                "Printer Canon. Perangkat output yang mencetak dokumen atau gambar digital ke media kertas.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Canon", ""),
+                    new SpecEntry("Tipe", "Printer", ""),
+                });
+
+            var ledKeyboard = Item("Item_LedKeyboard", "Keyboard LED (RGB)", M_LedKeyboard,
+                "Keyboard dengan lampu latar LED. Papan ketik untuk input teks dengan pencahayaan tombol.",
+                new[]
+                {
+                    new SpecEntry("Fitur", "LED backlight", ""),
+                });
+
+            var wacom = Item("Item_Wacom", "Pen Tablet Wacom Intuos", M_Wacom,
+                "Pen tablet Wacom Intuos. Perangkat input grafis untuk menggambar dan mendesain secara " +
+                "digital dengan pena stylus.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Wacom", ""),
+                    new SpecEntry("Seri", "Intuos", ""),
+                });
+
+            var headphone = Item("Item_Headphone", "Headphone Beats Studio 3", M_Headphone,
+                "Headphone Beats Studio 3. Perangkat output audio yang dikenakan di kepala untuk " +
+                "mendengarkan suara secara personal.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Beats", ""),
+                    new SpecEntry("Seri", "Studio 3", ""),
+                });
+
+            var microphone = Item("Item_Microphone", "Mikrofon + Stand", M_Microphone,
+                "Mikrofon beserta stand. Perangkat input audio yang mengubah gelombang suara menjadi " +
+                "sinyal listrik.",
+                new SpecEntry[0]);
+
+            var monitorHp = Item("Item_MonitorHp", "Monitor HP", M_MonitorHp,
+                "Monitor HP. Layar output visual yang menampilkan gambar dari kartu grafis.",
+                new[]
+                {
+                    new SpecEntry("Merek", "HP", ""),
+                    new SpecEntry("Tipe", "Monitor", ""),
+                });
+
+            var mouse = Item("Item_Mouse", "Mouse Nirkabel", M_Mouse,
+                "Mouse nirkabel (wireless). Perangkat penunjuk untuk menggerakkan kursor dan berinteraksi " +
+                "dengan antarmuka.",
+                new[]
+                {
+                    new SpecEntry("Koneksi", "Wireless", ""),
+                });
+
+            var vgaToHdmi = Item("Item_VgaToHdmi", "Konektor HDMI", M_VgaToHdmi,
+                "Konektor/adapter HDMI. Menghubungkan sumber video ke layar melalui antarmuka HDMI.",
+                new[]
+                {
+                    new SpecEntry("Antarmuka", "HDMI", ""),
+                });
+
+            var dataCenterRack = Item("Item_DataCenterRack", "Rak Server (Data Center)", M_DataCenterRack,
+                "Rak server data center. Kerangka standar untuk memasang dan menata banyak server serta " +
+                "perangkat jaringan dalam satu tempat.",
+                new SpecEntry[0]);
+
+            var workstation = Item("Item_Workstation", "Workstation PC", M_Workstation,
+                "Workstation PC. Komputer berperforma tinggi untuk pekerjaan berat seperti rendering, " +
+                "simulasi, dan komputasi profesional.",
+                new SpecEntry[0]);
+
+            var laptop = Item("Item_Laptop", "Laptop", M_Laptop,
+                "Laptop. Komputer portabel yang menyatukan layar, keyboard, dan seluruh komponen dalam " +
+                "satu unit.",
+                new SpecEntry[0]);
+
+            var macMini = Item("Item_MacMini", "Apple Mac mini", M_MacMini,
+                "Apple Mac mini. Komputer desktop ringkas tanpa layar dan keyboard bawaan.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Apple", ""),
+                });
+
+            var macbookPro = Item("Item_MacbookPro", "Apple MacBook Pro", M_MacbookPro,
+                "Apple MacBook Pro. Laptop kelas profesional buatan Apple.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Apple", ""),
+                });
+
+            var ipad = Item("Item_Ipad", "Apple iPad Pro (2020)", M_Ipad,
+                "Apple iPad Pro. Komputer tablet layar sentuh untuk kreativitas dan produktivitas mobile.",
+                new[]
+                {
+                    new SpecEntry("Merek", "Apple", ""),
+                    new SpecEntry("Tahun", "2020", ""),
+                });
+
+            var pc = Category("Cat_PC", "Komponen PC",
+                new[] { motherboard, moboAsus, cpuAmd, ram, vga, psu, hdd, ssd, coolingFan, usb });
+            var peripheral = Category("Cat_Peripheral", "Peripheral",
+                new[] { keyboard, ledKeyboard, monitor, monitorHp, mouse, speaker, headphone, printer, wacom, microphone, vgaToHdmi });
+            var network = Category("Cat_Network", "Jaringan",
+                new[] { router, dataCenterRack });
+            var device = Category("Cat_Device", "Komputer & Perangkat",
+                new[] { workstation, laptop, macMini, macbookPro, ipad });
+
+            return new List<HardwareCategory> { pc, peripheral, network, device };
         }
 
         static HardwareItem Item(string assetName, string display, string modelPath, string desc, SpecEntry[] specs)

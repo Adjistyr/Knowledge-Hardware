@@ -68,5 +68,6 @@ Setelah menyalin `Models/` ke tempatnya, jalankan **Build Slice** lagi agar `Har
 
 ## Status
 
-Vertical slice fungsional dengan 7 model FBX di 3 kategori (Komponen PC, Peripheral, Jaringan).
+Vertical slice fungsional dengan 28 item di 4 kategori (Komponen PC, Peripheral, Jaringan,
+Komputer & Perangkat).
 Model impor saat ini hanya mendukung Info + Rotate; Exploded/Hotspot menyusul lewat model ber-part.
