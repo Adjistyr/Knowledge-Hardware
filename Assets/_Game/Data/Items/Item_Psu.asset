@@ -27,3 +27,4 @@ MonoBehaviour:
     value: 600
     unit: W
   modelPrefab: {fileID: 919132149155446097, guid: 22f9bdf1650d748969db74b8194cce56, type: 3}
+  modelRotationEuler: {x: 0, y: 0, z: 0}

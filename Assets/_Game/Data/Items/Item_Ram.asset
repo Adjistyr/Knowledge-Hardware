@@ -30,3 +30,4 @@ MonoBehaviour:
     value: DIMM
     unit: 
   modelPrefab: {fileID: 919132149155446097, guid: 0cdf9d80473af45288b5bfaf7be4e572, type: 3}
+  modelRotationEuler: {x: 0, y: 0, z: 0}

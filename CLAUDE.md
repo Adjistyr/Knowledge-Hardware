@@ -17,6 +17,11 @@ There is **no CLI build pipeline** — this is Editor-driven.
   `Jaringan` / `Komputer & Perangkat`) via `AssetDatabase.MoveAsset` (preserves GUID + `.meta`;
   never shell-`mv` while the Editor is open). Idempotent. The `M_*` paths in `SliceBuilder` assume this
   has run, so run it **before** Build Slice on a freshly-dropped set of model folders.
+- **Fix model materials**: menu **Tools ▸ Knowledge-Hardware ▸ Fix Model Materials**
+  (`SliceBuilder.FixModelMaterials`) — best-effort bulk fix for imported models: extracts materials
+  (External) + material-description search to link textures, and converts non-URP materials to
+  `Universal Render Pipeline/Lit` (fixes pink). Idempotent. Does NOT fix orientation/pivot/scale.
+  Models whose FBX doesn't name-match its textures still need a manual remap. See `docs/model-issues.md`.
 - **Generate content + scene**: in the Editor, run menu **Tools ▸ Knowledge-Hardware ▸ Build Slice**
   (`SliceBuilder.BuildSlice`). It regenerates the ScriptableObject data, UI prefabs, and the fully-wired
   `Assets/_Game/Scenes/Main.unity`. It is idempotent/re-runnable — rerun it after editing item data,

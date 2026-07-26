@@ -21,3 +21,4 @@ MonoBehaviour:
     value: Wireless
     unit: 
   modelPrefab: {fileID: 919132149155446097, guid: da1de3519b5774cc2b10f92095a3f716, type: 3}
+  modelRotationEuler: {x: 0, y: 0, z: 0}

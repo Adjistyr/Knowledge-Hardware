@@ -20,7 +20,11 @@ namespace KnowledgeHardware
             _item = item;
             _onClick = onClick;
             if (label != null) label.text = item.displayName;
-            if (icon != null && item.thumbnail != null) icon.sprite = item.thumbnail;
+            if (icon != null && item.thumbnail != null)
+            {
+                icon.sprite = item.thumbnail;
+                icon.color = Color.white; // drop the placeholder tint so the thumbnail shows true colors
+            }
             GetComponent<Button>().onClick.AddListener(() => _onClick?.Invoke(_item));
         }
     }
