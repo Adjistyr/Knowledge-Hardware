@@ -1,7 +1,7 @@
 # Knowledge-Hardware
 
 Ensiklopedia 3D interaktif untuk perangkat keras komputer & jaringan, dibuat dengan Unity.
-Alur: **Main Menu → pilih hardware → tampilan 3D → tabs (Info / Rotate / Exploded / Hotspot) → detail perangkat**.
+Alur: **Menu Utama → pilih hardware → tampilan 3D → tab (Info / Putar / Bongkar / Titik Info) → detail perangkat**.
 
 ## Tech Stack
 
@@ -37,9 +37,29 @@ Assets/_Game/
 3. Buka `Assets/_Game/Scenes/Main.unity` → **Play**.
 4. Test: **Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All**.
 
+## Build ke Android (APK)
+
+1. **File ▸ Build Settings ▸ Android ▸ Switch Platform.** Pastikan `Assets/_Game/Scenes/Main.unity`
+   ada di *Scenes In Build* (otomatis ditambah oleh Build Slice).
+2. **Edit ▸ Project Settings ▸ Player ▸ tab Android:**
+   - **Resolution and Presentation ▸ Default Orientation = Landscape Left** — atau **Auto Rotation**
+     dengan hanya *Landscape Left* + *Landscape Right* dicentang (*Portrait* di-uncheck). Ini mengunci
+     orientasi sejak splash/launch. (Runtime `AppController` juga mengunci landscape setelah app jalan.)
+   - **Other Settings ▸ Identification ▸ Package Name** = `com.knowladgehardware.adjistyr.urpblank`.
+   - **Other Settings ▸ Configuration:** Scripting Backend = **IL2CPP**, Target Architectures = **ARM64**
+     (wajib untuk Play Store).
+   - **Minimum API Level** sesuai target perangkat.
+3. **Build Settings ▸ Build** → pilih lokasi output `.apk`.
+
+Kontrol di perangkat: **seret** = putar model, **cubit (pinch) 2 jari** = zoom.
+
 ## Aset 3D (`Assets/_Game/Models/`) — dikelola di luar git
 
 Folder `Models/` di-`.gitignore` (aset besar dikelola manual via Google Drive), jadi tidak ikut ter-clone.
+
+📦 **Download model:** <https://drive.google.com/drive/folders/1Hw57cFSjyjn0vKl67dYHFLFf5xviDbPA?usp=sharing>
+
+Ekstrak isinya ke `Assets/_Game/Models/` sehingga strukturnya `Assets/_Game/Models/<Kategori>/<model>/...`.
 
 > **Penting:** backup & restore **seluruh folder `Models/` termasuk file `.meta`-nya**. Meng-copy
 > `.fbx` tanpa `.meta` asli membuat Unity meng-generate GUID baru → scene kehilangan referensi model.
